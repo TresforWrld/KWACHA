@@ -14,6 +14,7 @@ const {
   splitAmount,
   validateZMNumber,
   normalizeZMNumber,
+  formatZMNumber,
   detectNetwork,
   feeCalculator,
 } = require('../index.js');
@@ -154,6 +155,30 @@ test('splitAmount splits fairly and always sums to the original', () => {
   assert.throws(() => splitAmount(100, -2), RangeError);
   assert.throws(() => splitAmount(100, 2.5), TypeError);
   assert.throws(() => splitAmount(-100, 2), RangeError);
+  // A mistaken huge parts value must throw, not exhaust memory.
+  assert.throws(() => splitAmount(100, 1000001), RangeError);
+  assert.throws(() => splitAmount(100, 1e9), RangeError);
+});
+
+test('formatZMNumber groups numbers for display', () => {
+  assert.equal(formatZMNumber('0971234567'), '097 123 4567');
+  assert.equal(formatZMNumber('+260971234567'), '097 123 4567');
+  assert.equal(formatZMNumber('260 76 123 4567'), '076 123 4567');
+  assert.equal(formatZMNumber('095-123-4567'), '095 123 4567');
+  assert.equal(
+    formatZMNumber('0971234567', { international: true }),
+    '+260 97 123 4567'
+  );
+  assert.equal(
+    formatZMNumber('+260761234567', { international: true }),
+    '+260 76 123 4567'
+  );
+  // Display form round-trips back through the other helpers.
+  assert.equal(normalizeZMNumber(formatZMNumber('0971234567')), '+260971234567');
+  assert.equal(validateZMNumber(formatZMNumber('0971234567')), true);
+  assert.throws(() => formatZMNumber('12345'), TypeError);
+  assert.throws(() => formatZMNumber(null), TypeError);
+  assert.throws(() => formatZMNumber('0971234567', null), TypeError);
 });
 
 test('validateZMNumber accepts Zambian mobile shapes', () => {

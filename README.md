@@ -133,6 +133,9 @@ splitAmount(1000, 4); // [250, 250, 250, 250]
 splitAmount(2, 3); // [1, 1, 0]
 ```
 
+`parts` is capped at 1,000,000, so a mistaken huge value throws a
+`RangeError` instead of exhausting memory building the shares array.
+
 ### `validateZMNumber(input)`
 
 Check whether a string is shaped like a Zambian mobile number.
@@ -155,6 +158,19 @@ Throws a `TypeError` for invalid input.
 ```js
 normalizeZMNumber('0971234567'); // '+260971234567'
 normalizeZMNumber('076-123-4567'); // '+260761234567'
+```
+
+### `formatZMNumber(input, options?)`
+
+Format a Zambian mobile number for display, grouped for reading.
+Accepts any shape `validateZMNumber` accepts; throws a `TypeError`
+for invalid input. Use `normalizeZMNumber` for the compact form you
+store or hand to another system.
+
+```js
+formatZMNumber('0971234567'); // '097 123 4567'
+formatZMNumber('+260971234567'); // '097 123 4567'
+formatZMNumber('0971234567', { international: true }); // '+260 97 123 4567'
 ```
 
 ### `detectNetwork(input)`

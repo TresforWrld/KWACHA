@@ -19,6 +19,7 @@ export const {
   splitAmount,
   validateZMNumber,
   normalizeZMNumber,
+  formatZMNumber,
   detectNetwork,
   feeCalculator,
 } = kwacha;

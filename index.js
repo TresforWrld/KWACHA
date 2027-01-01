@@ -222,7 +222,12 @@ function percent(ngwee, percentValue) {
  * splitAmount(100, 3) // [34, 33, 33]
  * splitAmount(1000, 4) // [250, 250, 250, 250]
  * splitAmount(2, 3) // [1, 1, 0]
+ *
+ * `parts` is capped at 1,000,000 so a mistaken huge value throws a
+ * RangeError instead of exhausting memory building the shares array.
  */
+const MAX_SPLIT_PARTS = 1000000;
+
 function splitAmount(ngwee, parts) {
   assertNgwee(ngwee, 'ngwee');
   if (typeof parts !== 'number' || !Number.isSafeInteger(parts)) {
@@ -230,6 +235,11 @@ function splitAmount(ngwee, parts) {
   }
   if (parts < 1) {
     throw new RangeError('parts must be at least 1');
+  }
+  if (parts > MAX_SPLIT_PARTS) {
+    // Guard against accidentally allocating an enormous array
+    // (e.g. splitAmount(100, 1e9) would exhaust memory).
+    throw new RangeError(`parts must not exceed ${MAX_SPLIT_PARTS}`);
   }
   const base = Math.floor(ngwee / parts);
   const leftover = ngwee % parts;
@@ -281,6 +291,32 @@ function normalizeZMNumber(input) {
     throw new TypeError(`not a valid Zambian mobile number: ${JSON.stringify(input)}`);
   }
   return `+260${digits}`;
+}
+
+/**
+ * Format a Zambian mobile number for display, grouped for reading.
+ * Accepts any shape validateZMNumber accepts.
+ *
+ * formatZMNumber('0971234567') === '097 123 4567'
+ * formatZMNumber('+260971234567') === '097 123 4567'
+ * formatZMNumber('0971234567', { international: true }) === '+260 97 123 4567'
+ *
+ * Use normalizeZMNumber() when you need the compact +260… form for
+ * storage or for handing to another system. Throws a TypeError for
+ * anything that is not a valid Zambian mobile number shape.
+ */
+function formatZMNumber(input, options = {}) {
+  if (options === null || typeof options !== 'object' || Array.isArray(options)) {
+    throw new TypeError('options must be an object like { international }');
+  }
+  const digits = subscriberDigits(input);
+  if (digits === null) {
+    throw new TypeError(`not a valid Zambian mobile number: ${JSON.stringify(input)}`);
+  }
+  const grouped = `${digits.slice(2, 5)} ${digits.slice(5)}`;
+  return options.international
+    ? `+260 ${digits.slice(0, 2)} ${grouped}`
+    : `0${digits.slice(0, 2)} ${grouped}`;
 }
 
 /**
@@ -363,6 +399,7 @@ module.exports = {
   splitAmount,
   validateZMNumber,
   normalizeZMNumber,
+  formatZMNumber,
   detectNetwork,
   feeCalculator,
 };
